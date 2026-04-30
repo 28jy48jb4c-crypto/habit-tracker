@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>习惯打卡小助手</title>
+  <style>
+    :root {
+      --bg1: #fff3f8;
+      --bg2: #eef7ff;
+      --text: #3a2f4b;
+      --card-shadow: 0 10px 24px rgba(122, 89, 255, 0.12);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: linear-gradient(135deg, var(--bg1), var(--bg2));
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .title {
+      margin: 0 0 8px;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+
+    .subtitle {
+      margin: 0 0 22px;
+      text-align: center;
+      color: #705f9b;
+      font-size: 14px;
+    }
+
+    .add-box {
+      background: #ffffffd9;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--card-shadow);
+      padding: 16px;
+      margin-bottom: 18px;
+      border: 2px solid #ffffff;
+      backdrop-filter: blur(4px);
+    }
+
+    .add-form {
+      display: grid;
+      grid-template-columns: 1.3fr 120px 120px 110px;
+      gap: 10px;
+    }
+
+    .input, .select, .color-input, .btn {
+      height: 44px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .input, .select {
+      padding: 0 12px;
+      background: #f7f4ff;
+      border: 2px solid transparent;
+    }
+
+    .input:focus, .select:focus {
+      border-color: #bca9ff;
+      background: #fff;
+    }
+
+    .color-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 8px;
+      background: #f7f4ff;
+      border-radius: 12px;
+    }
+
+    .color-input {
+      width: 100%;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .btn {
+      cursor: pointer;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #ff8fc1, #8e9bff);
+      box-shadow: 0 8px 16px rgba(143, 155, 255, 0.35);
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+
+    .btn:hover {
+      filter: brightness(1.05);
+    }
+
+    .btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .habit-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .habit-card {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+      position: relative;
+      border: 2px solid #fff;
+    }
+
+    .habit-top {
+      padding: 14px 14px 10px;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .habit-top::after {
+      content: "";
+      position: absolute;
+      right: -25px;
+      top: -25px;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .habit-name {
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .streak {
+      font-size: 13px;
+      opacity: 0.95;
+      position: relative;
+      z-index: 1;
+    }
+
+    .habit-body {
+      padding: 12px 14px 14px;
+    }
+
+    .week {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      background: #ece8f8;
+      border: 2px solid #e4def5;
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+
+    .cell.done {
+      background: var(--habit-color, #8e9bff);
+      border-color: color-mix(in srgb, var(--habit-color, #8e9bff) 75%, #ffffff);
+      transform: translateY(-1px);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .check-btn {
+      flex: 1;
+      height: 42px;
+      border: none;
+      border-radius: 11px;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--habit-color, #8e9bff);
+      box-shadow: 0 8px 15px color-mix(in srgb, var(--habit-color, #8e9bff) 35%, transparent);
+      transition: transform 0.14s ease, box-shadow 0.18s ease, filter 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .check-btn:hover {
+      filter: brightness(1.05);
+    }
+
+    .check-btn:active {
+      transform: scale(0.96);
+    }
+
+    .check-btn.pulse {
+      animation: pop 260ms ease;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(1); }
+      45% { transform: scale(0.92); }
+      100% { transform: scale(1); }
+    }
+
+    .delete-btn {
+      width: 42px;
+      height: 42px;
+      border: none;
+      border-radius: 11px;
+      background: #ffe7ef;
+      color: #ff4e91;
+      cursor: pointer;
+      font-size: 18px;
+      transition: transform .15s ease, filter .2s ease;
+    }
+
+    .delete-btn:hover { filter: brightness(0.98); }
+    .delete-btn:active { transform: scale(0.96); }
+
+    .empty {
+      text-align: center;
+      color: #7f6aa7;
+      background: #ffffffbf;
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--card-shadow);
+    }
+
+    .tips {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #8b79b4;
+      text-align: center;
+    }
+
+    .confetti-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      overflow: hidden;
+    }
+
+    .confetti-piece {
+      position: fixed;
+      top: -24px;
+      left: 0;
+      opacity: 0.95;
+      transform: translateX(var(--start-x)) translateY(-24px) rotate(0deg);
+      animation: confetti-fall var(--dur, 2.4s) linear forwards;
+      will-change: transform, opacity;
+    }
+
+    .confetti-piece::before {
+      content: "";
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: var(--color);
+      border-radius: var(--radius, 3px);
+      animation: confetti-spin var(--spin-dur, 0.8s) ease-in-out infinite alternate;
+      transform-origin: center;
+    }
+
+    .confetti-piece.square {
+      width: 10px;
+      height: 10px;
+    }
+
+    .confetti-piece.circle {
+      width: 9px;
+      height: 9px;
+      --radius: 999px;
+    }
+
+    .confetti-piece.bar {
+      width: 6px;
+      height: 14px;
+      --radius: 2px;
+    }
+
+    @keyframes confetti-fall {
+      0% {
+        transform: translateX(var(--start-x)) translateY(-24px) rotate(0deg);
+        opacity: 0;
+      }
+      10% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateX(calc(var(--start-x) + var(--drift-x))) translateY(110vh) rotate(var(--rotate-end));
+        opacity: 0.2;
+      }
+    }
+
+    @keyframes confetti-spin {
+      from { transform: rotateX(0deg) rotateY(0deg) scale(1); }
+      to { transform: rotateX(180deg) rotateY(70deg) scale(0.85); }
+    }
+
+    @media (max-width: 720px) {
+      .add-form {
+        grid-template-columns: 1fr 1fr;
+      }
+      .btn {
+        grid-column: span 2;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1 class="title">🌈 习惯打卡小助手</h1>
+    <p class="subtitle">每天一点点，变成更好的自己 ✨</p>
+
+    <section class="add-box">
+      <form id="addForm" class="add-form">
+        <input id="habitName" class="input" type="text" placeholder="给这个习惯起个名字吧（可直接输入中文，如：喝水、运动）" required />
+        <select id="habitEmoji" class="select" aria-label="选择emoji图标">
+          <option value="💧">💧 喝水</option>
+          <option value="🏃">🏃 运动</option>
+          <option value="📚">📚 读书</option>
+          <option value="😴">😴 早睡</option>
+          <option value="🧘">🧘 冥想</option>
+          <option value="🥗">🥗 健康饮食</option>
+          <option value="✍️">✍️ 写作</option>
+          <option value="🎸">🎸 练琴</option>
+          <option value="🧹">🧹 整理房间</option>
+          <option value="🌞">🌞 早起</option>
+        </select>
+        <label class="color-wrap" title="选择卡片颜色">
+          <span>🎨</span>
+          <input id="habitColor" class="color-input" type="color" value="#8e9bff" />
+        </label>
+        <button class="btn" type="submit">+ 添加习惯</button>
+      </form>
+    </section>
+
+    <section id="habitList" class="habit-list"></section>
+    <div class="tips">数据自动保存在浏览器本地（localStorage），刷新不丢失。</div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "cute_habit_tracker_v1";
+    const listEl = document.getElementById("habitList");
+    const formEl = document.getElementById("addForm");
+    const nameEl = document.getElementById("habitName");
+    const emojiEl = document.getElementById("habitEmoji");
+    const colorEl = document.getElementById("habitColor");
+
+    const PINYIN_TO_CN = {
+      heshui: "喝水",
+      yundong: "运动",
+      dushu: "读书",
+      zaoshui: "早睡",
+      zaoqi: "早起",
+      mianxiang: "冥想",
+      xiezuo: "写作",
+      lianqin: "练琴",
+      zhenglifangjian: "整理房间",
+      jiankangyinshi: "健康饮食"
+    };
+
+    /** @type {{id:string,name:string,emoji:string,color:string,checks:string[]}[]} */
+    let habits = loadHabits();
+
+    function normalizeHabitName(rawName) {
+      const name = String(rawName || "").trim();
+      if (!name) return "";
+
+      const key = name.toLowerCase().replace(/\s+/g, "");
+      return PINYIN_TO_CN[key] || name;
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    // 返回周一到周日这7天的日期字符串（YYYY-MM-DD）
+    function getCurrentWeekDates() {
+      const now = new Date();
+      const day = now.getDay(); // 0=Sun
+      const mondayOffset = day === 0 ? -6 : 1 - day;
+      const monday = new Date(now);
+      monday.setHours(0, 0, 0, 0);
+      monday.setDate(now.getDate() + mondayOffset);
+
+      const result = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const dayStr = String(d.getDate()).padStart(2, "0");
+        result.push(`${y}-${m}-${dayStr}`);
+      }
+      return result;
+    }
+
+    function loadHabits() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.map((h) => ({
+          id: String(h.id || crypto.randomUUID()),
+          name: normalizeHabitName(h.name || "未命名习惯"),
+          emoji: String(h.emoji || "✅"),
+          color: String(h.color || "#8e9bff"),
+          checks: Array.isArray(h.checks) ? [...new Set(h.checks)].sort() : []
+        }));
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHabits() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(habits));
+    }
+
+    function computeStreak(checks) {
+      if (!checks.length) return 0;
+      const set = new Set(checks);
+      let streak = 0;
+      const cursor = new Date();
+      cursor.setHours(0, 0, 0, 0);
+
+      while (true) {
+        const y = cursor.getFullYear();
+        const m = String(cursor.getMonth() + 1).padStart(2, "0");
+        const d = String(cursor.getDate()).padStart(2, "0");
+        const key = `${y}-${m}-${d}`;
+        if (set.has(key)) {
+          streak++;
+          cursor.setDate(cursor.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    function launchConfetti() {
+      const colors = [
+        "#ff6fae", "#ffd166", "#06d6a0", "#118ab2", "#9b5de5",
+        "#ff7f50", "#00c2ff", "#7bd389", "#ff5d8f", "#f4a261"
+      ];
+      const shapes = ["circle", "square", "bar"];
+      const pieces = 95;
+      const layer = document.createElement("div");
+      layer.className = "confetti-layer";
+      document.body.appendChild(layer);
+
+      for (let i = 0; i < pieces; i++) {
+        const piece = document.createElement("span");
+        const shape = shapes[Math.floor(Math.random() * shapes.length)];
+        const startX = Math.random() * window.innerWidth;
+        const driftX = (Math.random() - 0.5) * 220;
+        const duration = 2000 + Math.random() * 1000;
+        const rotateEnd = (Math.random() - 0.5) * 980 + "deg";
+        const delay = Math.random() * 250;
+        const spinDuration = 450 + Math.random() * 500;
+        const color = colors[Math.floor(Math.random() * colors.length)];
+
+        piece.className = `confetti-piece ${shape}`;
+        piece.style.setProperty("--start-x", `${startX}px`);
+        piece.style.setProperty("--drift-x", `${driftX}px`);
+        piece.style.setProperty("--dur", `${duration}ms`);
+        piece.style.setProperty("--rotate-end", rotateEnd);
+        piece.style.setProperty("--spin-dur", `${spinDuration}ms`);
+        piece.style.setProperty("--color", color);
+        piece.style.animationDelay = `${delay}ms`;
+        layer.appendChild(piece);
+      }
+
+      setTimeout(() => layer.remove(), 3200);
+    }
+
+    function toggleTodayCheck(habitId) {
+      const today = getTodayStr();
+      habits = habits.map((h) => {
+        if (h.id !== habitId) return h;
+        const set = new Set(h.checks);
+        if (set.has(today)) {
+          set.delete(today);
+        } else {
+          set.add(today);
+        }
+        return { ...h, checks: [...set].sort() };
+      });
+      saveHabits();
+      render();
+    }
+
+    function deleteHabit(habitId) {
+      habits = habits.filter((h) => h.id !== habitId);
+      saveHabits();
+      render();
+    }
+
+    function createHabitCard(habit) {
+      const weekDates = getCurrentWeekDates();
+      const today = getTodayStr();
+      const checkedToday = habit.checks.includes(today);
+      const streak = computeStreak(habit.checks);
+
+      const card = document.createElement("article");
+      card.className = "habit-card";
+
+      const top = document.createElement("div");
+      top.className = "habit-top";
+      top.style.background = `linear-gradient(135deg, ${habit.color}, color-mix(in srgb, ${habit.color} 65%, #ffffff))`;
+
+      const name = document.createElement("div");
+      name.className = "habit-name";
+      name.textContent = `${habit.emoji} ${habit.name}`;
+
+      const streakEl = document.createElement("div");
+      streakEl.className = "streak";
+      streakEl.textContent = `🔥 连续打卡 ${streak} 天`;
+
+      top.appendChild(name);
+      top.appendChild(streakEl);
+
+      const body = document.createElement("div");
+      body.className = "habit-body";
+
+      const week = document.createElement("div");
+      week.className = "week";
+      week.style.setProperty("--habit-color", habit.color);
+
+      weekDates.forEach((date) => {
+        const c = document.createElement("div");
+        c.className = "cell" + (habit.checks.includes(date) ? " done" : "");
+        c.title = date;
+        week.appendChild(c);
+      });
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+
+      const checkBtn = document.createElement("button");
+      checkBtn.className = "check-btn";
+      checkBtn.style.setProperty("--habit-color", habit.color);
+      checkBtn.textContent = checkedToday ? "已打卡 ✅" : "今日打卡";
+      checkBtn.addEventListener("click", () => {
+        checkBtn.classList.add("pulse");
+        setTimeout(() => checkBtn.classList.remove("pulse"), 280);
+        if (!checkedToday) launchConfetti();
+        toggleTodayCheck(habit.id);
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "delete-btn";
+      delBtn.title = "删除习惯";
+      delBtn.textContent = "🗑️";
+      delBtn.addEventListener("click", () => {
+        if (confirm(`确定删除习惯「${habit.name}」吗？`)) {
+          deleteHabit(habit.id);
+        }
+      });
+
+      actions.appendChild(checkBtn);
+      actions.appendChild(delBtn);
+      body.appendChild(week);
+      body.appendChild(actions);
+
+      card.appendChild(top);
+      card.appendChild(body);
+      return card;
+    }
+
+    function render() {
+      listEl.innerHTML = "";
+      if (!habits.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "还没有习惯，快添加一个开始打卡吧！🎯";
+        listEl.appendChild(empty);
+        return;
+      }
+
+      habits.forEach((habit) => listEl.appendChild(createHabitCard(habit)));
+    }
+
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = normalizeHabitName(nameEl.value);
+      if (!name) return;
+
+      const newHabit = {
+        id: crypto.randomUUID(),
+        name,
+        emoji: emojiEl.value,
+        color: colorEl.value,
+        checks: []
+      };
+
+      habits.unshift(newHabit);
+      saveHabits();
+      render();
+      formEl.reset();
+      colorEl.value = "#8e9bff";
+      nameEl.focus();
+    });
+
+    render();
+  </script>
+</body>
+</html>
